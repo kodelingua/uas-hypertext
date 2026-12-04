@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Petualangan Kode Ceria! — Game Kuis UAS Hypertext</title>
+<style>
+  :root {
+    --sky-top: #7dd3fc;
+    --sky-mid: #bae6fd;
+    --sky-bottom: #f0f9ff;
+    --card-bg: #ffffff;
+    --navy: #0f3a60;
+    --text: #1e293b;
+    --muted: #64748b;
+
+    --opt-a: #38bdf8; --opt-a-dark: #0284c7;
+    --opt-b: #34d399; --opt-b-dark: #059669;
+    --opt-c: #fbbf24; --opt-c-dark: #d97706;
+    --opt-d: #a78bfa; --opt-d-dark: #7c3aed;
+
+    --ok-bg: #dcfce7; --ok-border: #22c55e; --ok-text: #166534;
+    --err-bg: #fee2e2; --err-border: #ef4444; --err-text: #991b1b;
+    --gold: #f59e0b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', 'Comic Neue', 'Segoe UI', 'Trebuchet MS', system-ui, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 35%, var(--sky-bottom) 100%);
+    color: var(--text);
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Decorative floating clouds & stars */
+  .bg-decor {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .cloud {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.72);
+    border-radius: 999px;
+    filter: drop-shadow(0 6px 12px rgba(14, 116, 144, 0.08));
+    animation: floatCloud 22s ease-in-out infinite alternate;
+  }
+  .cloud::before, .cloud::after {
+    content: "";
+    position: absolute;
+    background: inherit;
+    border-radius: 50%;
+  }
+  .cloud.c1 { width: 150px; height: 48px; top: 6%; left: 5%; animation-duration: 18s; }
+  .cloud.c1::before { width: 64px; height: 64px; top: -28px; left: 22px; }
+  .cloud.c1::after { width: 48px; height: 48px; top: -18px; right: 24px; }
+
+  .cloud.c2 { width: 180px; height: 54px; top: 12%; right: 6%; animation-duration: 24s; animation-delay: -5s; }
+  .cloud.c2::before { width: 76px; height: 76px; top: -34px; left: 30px; }
+  .cloud.c2::after { width: 56px; height: 56px; top: -22px; right: 26px; }
+
+  .cloud.c3 { width: 120px; height: 40px; bottom: 14%; left: 8%; opacity: 0.55; animation-duration: 20s; }
+  .cloud.c3::before { width: 52px; height: 52px; top: -22px; left: 18px; }
+  .cloud.c3::after { width: 40px; height: 40px; top: -15px; right: 18px; }
+
+  @keyframes floatCloud {
+    from { transform: translateX(-14px); }
+    to   { transform: translateX(22px); }
+  }
+
+  /* Confetti Canvas */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  /* Main wrapper */
+  .app {
+    position: relative;
+    z-index: 2;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+
+  /* Top bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.9);
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 3px solid #bae6fd;
+    box-shadow: 0 5px 0 #7dd3fc;
+  }
+  .brand-icon { font-size: 26px; line-height: 1; }
+  .brand-title { font-weight: 900; font-size: 17px; color: var(--navy); letter-spacing: 0.2px; }
+  .brand-sub { font-size: 11px; font-weight: 700; color: #0284c7; display: block; margin-top: -2px; }
+
+  .top-actions { display: flex; gap: 8px; align-items: center; }
+
+  .icon-btn {
+    background: #fff;
+    border: 3px solid #bae6fd;
+    box-shadow: 0 4px 0 #7dd3fc;
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--navy);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .icon-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #7dd3fc; }
+  .icon-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #7dd3fc; }
+
+  /* Card container */
+  .card {
+    background: var(--card-bg);
+    border-radius: 28px;
+    border: 4px solid #bae6fd;
+    box-shadow: 0 12px 0 #93c5fd, 0 20px 36px rgba(14, 116, 144, 0.14);
+    padding: 28px;
+    animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .hidden { display: none !important; }
+
+  /* ==================== START SCREEN ==================== */
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 24px;
+    align-items: center;
+  }
+  @media (max-width: 720px) {
+    .hero-grid { grid-template-columns: 1fr; }
+  }
+
+  .mascot-stage {
+    background: linear-gradient(145deg, #e0f2fe, #f0f9ff);
+    border: 3px dashed #7dd3fc;
+    border-radius: 24px;
+    padding: 22px 16px;
+    text-align: center;
+    position: relative;
+  }
+  .mascot-svg {
+    width: 155px;
+    height: 155px;
+    margin: 0 auto 8px;
+    display: block;
+    animation: bounceSlow 2.6s ease-in-out infinite;
+  }
+  @keyframes bounceSlow {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-9px); }
+  }
+  .speech-bubble {
+    background: #fff;
+    border: 3px solid #38bdf8;
+    border-radius: 18px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--navy);
+    display: inline-block;
+    box-shadow: 0 4px 0 #bae6fd;
+  }
+
+  .hero-title {
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--navy);
+    line-height: 1.15;
+    margin-bottom: 8px;
+  }
+  .hero-title span { color: #0284c7; }
+  .hero-desc {
+    font-size: 14.5px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 18px;
+  }
+
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+  .text-input {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 16px;
+    border: 3px solid #bae6fd;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--navy);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .text-input:focus {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25);
+  }
+
+  .avatar-picker {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .avatar-opt {
+    background: #f8fafc;
+    border: 3px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 10px 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .avatar-opt:hover { transform: translateY(-2px); border-color: #7dd3fc; }
+  .avatar-opt.selected {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    box-shadow: 0 4px 0 #7dd3fc;
+  }
+  .avatar-emoji { font-size: 28px; display: block; }
+  .avatar-name { font-size: 11px; font-weight: 800; color: var(--navy); margin-top: 3px; display: block; }
+
+  .mode-picker {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .mode-opt {
+    background: #f8fafc;
+    border: 3px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+  }
+  .mode-opt:hover { border-color: #7dd3fc; }
+  .mode-opt.selected {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    box-shadow: 0 4px 0 #7dd3fc;
+  }
+  .mode-title { font-weight: 900; font-size: 13.5px; color: var(--navy); display: block; }
+  .mode-sub { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 18px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-row input { width: 18px; height: 18px; accent-color: #0284c7; cursor: pointer; }
+
+  /* Primary chunky 3D button */
+  .btn-primary {
+    width: 100%;
+    background: linear-gradient(180deg, #38bdf8, #0284c7);
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 15px 24px;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #0369a1;
+    transition: transform 0.12s, box-shadow 0.12s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #0369a1; }
+  .btn-primary:active { transform: translateY(3px); box-shadow: 0 3px 0 #0369a1; }
+
+  .btn-secondary {
+    background: #e0f2fe;
+    color: var(--navy);
+    border: 3px solid #7dd3fc;
+    border-radius: 18px;
+    padding: 12px 18px;
+    font-size: 14.5px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #7dd3fc;
+    transition: transform 0.12s, box-shadow 0.12s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-secondary:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #7dd3fc; }
+  .btn-secondary:active { transform: translateY(2px); box-shadow: 0 2px 0 #7dd3fc; }
+
+  .highscore-box {
+    margin-top: 18px;
+    background: #fefce8;
+    border: 2.5px solid #fde047;
+    border-radius: 18px;
+    padding: 12px 16px;
+  }
+  .highscore-title { font-size: 13px; font-weight: 900; color: #854d0e; margin-bottom: 6px; }
+  .highscore-list { list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 700; color: #713f12; }
+
+  /* ==================== QUIZ SCREEN ==================== */
+  .hud {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 640px) {
+    .hud { grid-template-columns: repeat(2, 1fr); }
+  }
+  .hud-pill {
+    background: #f0f9ff;
+    border: 2.5px solid #bae6fd;
+    border-radius: 18px;
+    padding: 8px 12px;
+    text-align: center;
+  }
+  .hud-label { font-size: 11px; font-weight: 800; color: #0284c7; text-transform: uppercase; letter-spacing: 0.4px; }
+  .hud-val { font-size: 19px; font-weight: 900; color: var(--navy); }
+
+  /* Adventure track progress bar */
+  .track-wrap {
+    margin-bottom: 20px;
+    padding: 10px 14px;
+    background: #f8fafc;
+    border: 2.5px solid #e2e8f0;
+    border-radius: 20px;
+  }
+  .track-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .track-bar {
+    position: relative;
+    height: 18px;
+    background: #e0f2fe;
+    border-radius: 999px;
+    overflow: visible;
+  }
+  .track-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #0284c7, #34d399);
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .track-runner {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    transform: translate(-50%, -55%);
+    font-size: 26px;
+    transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,0.18));
+  }
+  .track-trophy {
+    position: absolute;
+    right: -4px;
+    top: 50%;
+    transform: translateY(-55%);
+    font-size: 22px;
+  }
+
+  /* Question Area */
+  .q-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .topic-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 2px solid #7dd3fc;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12.5px;
+    font-weight: 900;
+  }
+  .hint-btn {
+    background: #fef9c3;
+    border: 2.5px solid #facc15;
+    box-shadow: 0 3px 0 #eab308;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #854d0e;
+    cursor: pointer;
+    transition: transform 0.12s;
+  }
+  .hint-btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .hint-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+  .question-box {
+    background: linear-gradient(180deg, #f8fcff, #eef8ff);
+    border: 3px solid #bae6fd;
+    border-radius: 22px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.48;
+  }
+  .question-box code, .opt-text code, .feedback-box code {
+    font-family: 'Consolas', 'Courier New', monospace;
+    background: #dbeafe;
+    color: #1e3a8a;
+    padding: 2px 7px;
+    border-radius: 8px;
+    font-size: 0.92em;
+    font-weight: 700;
+  }
+
+  /* 4 Chunky Toy Options */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 640px) {
+    .options-grid { grid-template-columns: 1fr; }
+  }
+  .opt-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    text-align: left;
+    padding: 14px 16px;
+    border-radius: 20px;
+    border: 3px solid transparent;
+    background: #fff;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s, opacity 0.2s;
+    position: relative;
+  }
+  .opt-btn.c0 { border-color: var(--opt-a); box-shadow: 0 5px 0 var(--opt-a-dark); }
+  .opt-btn.c1 { border-color: var(--opt-b); box-shadow: 0 5px 0 var(--opt-b-dark); }
+  .opt-btn.c2 { border-color: var(--opt-c); box-shadow: 0 5px 0 var(--opt-c-dark); }
+  .opt-btn.c3 { border-color: var(--opt-d); box-shadow: 0 5px 0 var(--opt-d-dark); }
+
+  .opt-btn:hover:not(:disabled) { transform: translateY(-3px); }
+  .opt-btn:active:not(:disabled) { transform: translateY(2px); }
+
+  .opt-letter {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 900;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .opt-btn.c0 .opt-letter { background: var(--opt-a-dark); }
+  .opt-btn.c1 .opt-letter { background: var(--opt-b-dark); }
+  .opt-btn.c2 .opt-letter { background: var(--opt-c-dark); }
+  .opt-btn.c3 .opt-letter { background: var(--opt-d-dark); }
+
+  .opt-text {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.3;
+  }
+
+  .opt-btn.eliminated {
+    opacity: 0.25;
+    pointer-events: none;
+    transform: scale(0.97);
+    filter: grayscale(1);
+  }
+  .opt-btn.correct {
+    background: var(--ok-bg) !important;
+    border-color: var(--ok-border) !important;
+    box-shadow: 0 5px 0 #15803d !important;
+    animation: pulseWin 0.45s ease;
+  }
+  .opt-btn.correct .opt-letter { background: #16a34a !important; }
+  .opt-btn.wrong {
+    background: var(--err-bg) !important;
+    border-color: var(--err-border) !important;
+    box-shadow: 0 5px 0 #b91c1c !important;
+    animation: shake 0.35s ease;
+  }
+  .opt-btn.wrong .opt-letter { background: #dc2626 !important; }
+
+  @keyframes pulseWin {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  /* Feedback Box */
+  .feedback-box {
+    border-radius: 20px;
+    padding: 16px 18px;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    animation: popIn 0.25s ease;
+  }
+  .feedback-box.ok {
+    background: var(--ok-bg);
+    border: 3px solid var(--ok-border);
+    color: var(--ok-text);
+  }
+  .feedback-box.err {
+    background: var(--err-bg);
+    border: 3px solid var(--err-border);
+    color: var(--err-text);
+  }
+  .fb-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 240px; }
+  .fb-emoji { font-size: 34px; line-height: 1; }
+  .fb-title { font-size: 16px; font-weight: 900; margin-bottom: 2px; }
+  .fb-exp { font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+  .btn-next {
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 16px;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #082036;
+    transition: transform 0.12s;
+    white-space: nowrap;
+  }
+  .btn-next:hover { transform: translateY(-2px); }
+
+  /* ==================== RESULT SCREEN ==================== */
+  .result-hero {
+    text-align: center;
+    padding: 10px 0 18px;
+  }
+  .stars-row {
+    font-size: 46px;
+    letter-spacing: 8px;
+    margin-bottom: 8px;
+    animation: popIn 0.5s ease;
+  }
+  .score-circle {
+    width: 156px;
+    height: 156px;
+    border-radius: 50%;
+    margin: 10px auto 14px;
+    background: linear-gradient(145deg, #38bdf8, #0284c7);
+    border: 6px solid #bae6fd;
+    box-shadow: 0 10px 0 #0369a1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+  }
+  .score-label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; }
+  .score-num { font-size: 54px; font-weight: 900; line-height: 1; }
+
+  .result-rank {
+    display: inline-block;
+    background: #fef9c3;
+    border: 3px solid #facc15;
+    color: #854d0e;
+    border-radius: 999px;
+    padding: 6px 20px;
+    font-size: 16px;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+  .result-msg { font-size: 15px; font-weight: 700; color: var(--muted); max-width: 560px; margin: 0 auto 20px; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  @media (max-width: 640px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .stat-card {
+    background: #f0f9ff;
+    border: 2.5px solid #bae6fd;
+    border-radius: 18px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 900; color: var(--navy); }
+  .stat-lbl { font-size: 12px; font-weight: 800; color: #0284c7; }
+
+  .result-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  /* Review List */
+  .review-section {
+    margin-top: 20px;
+    border-top: 3px dashed #bae6fd;
+    padding-top: 18px;
+    text-align: left;
+  }
+  .review-title { font-size: 18px; font-weight: 900; color: var(--navy); margin-bottom: 12px; }
+  .review-item {
+    border-radius: 16px;
+    padding: 12px 15px;
+    margin-bottom: 10px;
+    border: 2px solid #e2e8f0;
+    background: #f8fafc;
+    font-size: 13.5px;
+  }
+  .review-item.r-ok { border-color: #86efac; background: #f0fdf4; }
+  .review-item.r-err { border-color: #fca5a5; background: #fef2f2; }
+  .review-q { font-weight: 800; color: var(--navy); margin-bottom: 5px; }
+  .review-a { font-weight: 700; font-size: 13px; }
+
+  @media print {
+    .bg-decor, #confettiCanvas, .top-actions, .result-actions { display: none !important; }
+    body { background: #fff !important; }
+    .card { box-shadow: none !important; border: 2px solid #0284c7 !important; }
+    .review-section { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-decor">
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+</div>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon">🚀</span>
+      <div>
+        <span class="brand-title">Petualangan Kode Ceria!</span>
+        <span class="brand-sub">Game Kuis Pilihan Ganda • UAS Pemrograman Hypertext</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="soundToggle" class="icon-btn" type="button" title="Hidup/Matikan Efek Suara">
+        🔊 Suara: ON
+      </button>
+      <button id="homeBtn" class="icon-btn hidden" type="button">
+        🏠 Menu Utama
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 1. START SCREEN ==================== -->
+  <section id="startScreen" class="card">
+    <div class="hero-grid">
+      <div class="mascot-stage">
+        <!-- Cute Interactive SVG Robot Mascot (Robo-Kodi) -->
+        <svg class="mascot-svg" viewBox="0 0 200 200" aria-label="Maskot Robo-Kodi">
+          <!-- Antenna -->
+          <line x1="100" y1="22" x2="100" y2="48" stroke="#0284c7" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="100" cy="18" r="10" fill="#fbbf24" stroke="#d97706" stroke-width="3"/>
+          <!-- Ears -->
+          <rect x="24" y="82" width="16" height="32" rx="8" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/>
+          <rect x="160" y="82" width="16" height="32" rx="8" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/>
+          <!-- Head -->
+          <rect x="38" y="46" width="124" height="100" rx="28" fill="#ffffff" stroke="#0284c7" stroke-width="5"/>
+          <!-- Screen Face -->
+          <rect x="52" y="62" width="96" height="62" rx="18" fill="#0f3a60"/>
+          <!-- Happy Eyes -->
+          <circle cx="80" cy="88" r="9" fill="#38bdf8"/>
+          <circle cx="83" cy="85" r="3" fill="#ffffff"/>
+          <circle cx="120" cy="88" r="9" fill="#38bdf8"/>
+          <circle cx="123" cy="85" r="3" fill="#ffffff"/>
+          <!-- Cheeks -->
+          <ellipse cx="66" cy="102" rx="7" ry="4" fill="#fb7185" opacity="0.75"/>
+          <ellipse cx="134" cy="102" rx="7" ry="4" fill="#fb7185" opacity="0.75"/>
+          <!-- Smile -->
+          <path d="M 86 105 Q 100 118 114 105" stroke="#34d399" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <!-- Body -->
+          <rect x="64" y="150" width="72" height="36" rx="14" fill="#38bdf8" stroke="#0284c7" stroke-width="4"/>
+          <circle cx="100" cy="168" r="8" fill="#fde047"/>
+        </svg>
+        <div class="speech-bubble" id="mascotGreeting">
+          Halo! Aku Robo-Kodi! Yuk jawab 20 soal seru dan raih nilai 100! 🌟
+        </div>
+
+        <div id="highscoreBox" class="highscore-box hidden">
+          <div class="highscore-title">🏆 Papan Skor Terbaik</div>
+          <ul id="highscoreList" class="highscore-list"></ul>
+        </div>
+      </div>
+
+      <div>
+        <h1 class="hero-title">Ayo Bermain &amp; <span>Belajar Kode!</span></h1>
+        <p class="hero-desc">
+          Jawab soal-soal pilihan ganda dari <strong>UAS Pemrograman Hypertext</strong> (Percabangan, Perulangan, JavaScript, CSS, dan Web Responsive). Kumpulkan bintang, raih combo, dan dapatkan nilai rapormu!
+        </p>
+
+        <div class="form-group">
+          <label class="form-label" for="playerName">Nama Pemain</label>
+          <input id="playerName" class="text-input" type="text" placeholder="Ketik namamu di sini... (misal: Bintang)" maxlength="28">
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Pilih Karakter Petualangmu</span>
+          <div class="avatar-picker" id="avatarPicker">
+            <button type="button" class="avatar-opt selected" data-avatar="🤖" data-name="Robo-Kodi">
+              <span class="avatar-emoji">🤖</span>
+              <span class="avatar-name">Robo-Kodi</span>
+            </button>
+            <button type="button" class="avatar-opt" data-avatar="🦊" data-name="Rubah Pintar">
+              <span class="avatar-emoji">🦊</span>
+              <span class="avatar-name">Rubah Pintar</span>
+            </button>
+            <button type="button" class="avatar-opt" data-avatar="🐼" data-name="Panda Koding">
+              <span class="avatar-emoji">🐼</span>
+              <span class="avatar-name">Panda Koding</span>
+            </button>
+            <button type="button" class="avatar-opt" data-avatar="🦄" data-name="Kuda Bintang">
+              <span class="avatar-emoji">🦄</span>
+              <span class="avatar-name">Kuda Bintang</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Pilih Mode Permainan</span>
+          <div class="mode-picker" id="modePicker">
+            <button type="button" class="mode-opt selected" data-count="20">
+              <span class="mode-title">🌟 Petualangan Lengkap</span>
+              <span class="mode-sub">Semua 20 Soal UAS (Nilai 0–100)</span>
+            </button>
+            <button type="button" class="mode-opt" data-count="10">
+              <span class="mode-title">⚡ Latihan Cepat</span>
+              <span class="mode-sub">10 Soal Acak (Nilai 0–100)</span>
+            </button>
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="shuffleToggle">
+          <span>🔀 Acak urutan soal agar makin seru!</span>
+        </label>
+
+        <button id="startBtn" class="btn-primary" type="button">
+          🎮 MULAI PETUALANGAN!
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. QUIZ SCREEN ==================== -->
+  <section id="quizScreen" class="card hidden">
+    <div class="hud">
+      <div class="hud-pill">
+        <div class="hud-label">Pemain</div>
+        <div class="hud-val" id="hudPlayer">🤖 Pemain</div>
+      </div>
+      <div class="hud-pill">
+        <div class="hud-label">Soal</div>
+        <div class="hud-val" id="hudProgress">1 / 20</div>
+      </div>
+      <div class="hud-pill">
+        <div class="hud-label">Nilai Sementara</div>
+        <div class="hud-val" id="hudScore">0</div>
+      </div>
+      <div class="hud-pill">
+        <div class="hud-label">Combo Streak</div>
+        <div class="hud-val" id="hudStreak">🔥 0</div>
+      </div>
+    </div>
+
+    <!-- Adventure Track -->
+    <div class="track-wrap">
+      <div class="track-header">
+        <span>🗺️ Perjalanan Menuju Piala Kode</span>
+        <span id="trackPercent">0% Selesai</span>
+      </div>
+      <div class="track-bar">
+        <div class="track-fill" id="trackFill"></div>
+        <span class="track-runner" id="trackRunner">🤖</span>
+        <span class="track-trophy">🏆</span>
+      </div>
+    </div>
+
+    <!-- Meta + Hint -->
+    <div class="q-meta">
+      <span class="topic-badge" id="topicBadge">📚 Topik</span>
+      <button id="hintBtn" class="hint-btn" type="button">
+        💡 Bantuan 50:50 (<span id="hintLeft">3</span>)
+      </button>
+    </div>
+
+    <!-- Question -->
+    <div class="question-box" id="questionText"></div>
+
+    <!-- Options -->
+    <div class="options-grid" id="optionsGrid"></div>
+
+    <!-- Instant Feedback -->
+    <div id="feedbackBox" class="feedback-box hidden">
+      <div class="fb-left">
+        <div class="fb-emoji" id="fbEmoji">🎉</div>
+        <div>
+          <div class="fb-title" id="fbTitle">Hebat!</div>
+          <div class="fb-exp" id="fbExp"></div>
+        </div>
+      </div>
+      <button id="nextBtn" class="btn-next" type="button">Soal Berikutnya ➜</button>
+    </div>
+  </section>
+
+  <!-- ==================== 3. RESULT SCREEN ==================== -->
+  <section id="resultScreen" class="card hidden">
+    <div class="result-hero">
+      <div class="stars-row" id="resultStars">⭐⭐⭐</div>
+      <div class="score-circle">
+        <span class="score-label">NILAI KAMU</span>
+        <span class="score-num" id="finalScore">100</span>
+      </div>
+      <div class="result-rank" id="resultRank">🏆 Master Kode Super!</div>
+      <p class="result-msg" id="resultMsg"></p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-val" id="statCorrect">20</div>
+        <div class="stat-lbl">✅ Jawaban Benar</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statWrong">0</div>
+        <div class="stat-lbl">❌ Perlu Belajar Lagi</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statBestStreak">0</div>
+        <div class="stat-lbl">🔥 Combo Tertinggi</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="statTime">00:00</div>
+        <div class="stat-lbl">⏱️ Waktu Main</div>
+      </div>
+    </div>
+
+    <div class="result-actions">
+      <button id="playAgainBtn" class="btn-primary" style="width:auto; padding: 13px 28px;" type="button">
+        🔄 Main Lagi!
+      </button>
+      <button id="toggleReviewBtn" class="btn-secondary" type="button">
+        📖 Lihat Pembahasan Soal
+      </button>
+      <button id="printBtn" class="btn-secondary" type="button">
+        🖨️ Cetak Rapor Nilai
+      </button>
+    </div>
+
+    <div id="reviewSection" class="review-section hidden">
+      <h2 class="review-title">📋 Rapor &amp; Pembahasan Jawaban</h2>
+      <div id="reviewList"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+// =========================================================================
+// BANK 20 SOAL PILIHAN GANDA — SESUAI DOKUMEN "uas hypertext.docx"
+// =========================================================================
+const QUESTION_BANK = [
+  {
+    id: 1,
+    topic: "🌿 Percabangan PHP",
+    q: "Konsep pemrograman yang memungkinkan program mengambil keputusan dan memilih jalur eksekusi berbeda berdasarkan kondisi benar (<code>true</code>) atau salah (<code>false</code>) disebut ...",
+    opts: ["Perulangan", "Percabangan", "Variabel", "Operator"],
+    ans: 1,
+    exp: "Percabangan (conditional branching) membantu program memilih jalur perintah berbeda sesuai kondisi benar atau salah."
+  },
+  {
+    id: 2,
+    topic: "🌿 Percabangan PHP",
+    q: "Pada pernyataan percabangan <code>if-else</code> di PHP, blok perintah di dalam <code>else</code> akan dijalankan apabila kondisi bernilai ...",
+    opts: ["Benar (<code>true</code>)", "Salah (<code>false</code>)", "Sama dengan nol", "Tidak terbatas"],
+    ans: 1,
+    exp: "Blok <code>else</code> adalah jalur cadangan yang berjalan saat kondisi pada <code>if</code> bernilai salah (<code>false</code>)."
+  },
+  {
+    id: 3,
+    topic: "🌿 Percabangan PHP",
+    q: "Pernyataan percabangan di PHP yang digunakan untuk merumuskan banyak alternatif pilihan (lebih dari dua kondisi) dalam struktur IF majemuk adalah ...",
+    opts: ["<code>elseif</code>", "<code>while</code>", "<code>for</code>", "<code>echo</code>"],
+    ans: 0,
+    exp: "<code>elseif</code> dipakai saat kita punya banyak pilihan kondisi lebih dari dua dalam struktur IF majemuk."
+  },
+  {
+    id: 4,
+    topic: "🌿 Percabangan PHP",
+    q: "Pada struktur percabangan <code>switch</code> di PHP, kata kunci yang digunakan untuk menghentikan eksekusi pada suatu <code>case</code> agar tidak berlanjut ke <code>case</code> berikutnya adalah ...",
+    opts: ["<code>stop</code>", "<code>exit</code>", "<code>default</code>", "<code>break</code>"],
+    ans: 3,
+    exp: "Kata kunci <code>break</code> seperti tombol rem yang menghentikan <code>switch</code> agar tidak lanjut ke <code>case</code> berikutnya."
+  },
+  {
+    id: 5,
+    topic: "🔁 Perulangan (Looping)",
+    q: "Instruksi program yang memerintahkan suatu kelompok pernyataan dijalankan berulang-ulang berdasarkan kondisi tertentu disebut ...",
+    opts: ["Percabangan", "Seleksi", "Perulangan (Looping)", "Deklarasi"],
+    ans: 2,
+    exp: "Perulangan (Looping) membuat komputer mengulang perintah secara otomatis selama syaratnya masih terpenuhi."
+  },
+  {
+    id: 6,
+    topic: "🔁 Perulangan (Looping)",
+    q: "Jenis perulangan pada PHP yang selalu menjalankan blok perintah minimal satu kali sebelum memeriksa kondisi perulangan adalah ...",
+    opts: ["<code>for</code>", "<code>while</code>", "<code>do-while</code>", "<code>foreach</code>"],
+    ans: 2,
+    exp: "Pada <code>do-while</code>, perintah dijalankan dulu sekali, baru dicek syaratnya di bagian <code>while</code>."
+  },
+  {
+    id: 7,
+    topic: "🔁 Perulangan (Looping)",
+    q: "Jenis perulangan pada PHP yang khusus digunakan untuk menelusuri setiap elemen yang ada di dalam sebuah array adalah ...",
+    opts: ["<code>foreach</code>", "<code>switch</code>", "<code>do-while</code>", "<code>if-else</code>"],
+    ans: 0,
+    exp: "<code>foreach</code> dibuat khusus untuk membaca isi setiap elemen di dalam array satu per satu."
+  },
+  {
+    id: 8,
+    topic: "🔁 Perulangan (Looping)",
+    q: "Dalam perulangan PHP, perintah yang digunakan untuk melompati satu iterasi saja dan langsung melanjutkan ke iterasi berikutnya adalah ...",
+    opts: ["<code>break</code>", "<code>continue</code>", "<code>default</code>", "<code>return</code>"],
+    ans: 1,
+    exp: "<code>continue</code> melompati satu putaran saja lalu lanjut ke putaran berikutnya, sedangkan <code>break</code> berhenti total."
+  },
+  {
+    id: 9,
+    topic: "⚡ JavaScript",
+    q: "Bahasa pemrograman script yang berjalan di sisi web browser untuk membuat halaman web menjadi lebih interaktif adalah ...",
+    opts: ["SQL", "PHP", "CSS", "JavaScript"],
+    ans: 3,
+    exp: "JavaScript bekerja langsung di browser sehingga halaman web bisa bereaksi, bergerak, dan menjadi interaktif seperti game ini!"
+  },
+  {
+    id: 10,
+    topic: "⚡ JavaScript",
+    q: "Tag HTML yang digunakan untuk menyisipkan kode JavaScript ke dalam dokumen HTML adalah ...",
+    opts: ["<code>&lt;style&gt;</code>", "<code>&lt;script&gt;</code>", "<code>&lt;php&gt;</code>", "<code>&lt;link&gt;</code>"],
+    ans: 1,
+    exp: "Kode JavaScript selalu diletakkan di antara tag pembuka <code>&lt;script&gt;</code> dan penutup <code>&lt;/script&gt;</code>."
+  },
+  {
+    id: 11,
+    topic: "⚡ JavaScript",
+    q: "Perintah pada JavaScript yang digunakan untuk menampilkan kotak pesan (popup) pada browser adalah ...",
+    opts: ["<code>alert()</code>", "<code>echo()</code>", "<code>print()</code>", "<code>input()</code>"],
+    ans: 0,
+    exp: "Perintah <code>alert()</code> memunculkan kotak pesan pop-up kecil di layar browser."
+  },
+  {
+    id: 12,
+    topic: "⚡ JavaScript",
+    q: "Perintah pada JavaScript yang digunakan untuk menuliskan teks langsung ke halaman web adalah ...",
+    opts: ["<code>window.open()</code>", "<code>alert()</code>", "<code>document.write()</code>", "<code>echo()</code>"],
+    ans: 2,
+    exp: "Perintah <code>document.write()</code> digunakan di JavaScript untuk menulis teks langsung ke halaman web."
+  },
+  {
+    id: 13,
+    topic: "🎨 CSS Styling",
+    q: "Cara memasang CSS dengan menuliskan aturan CSS pada file terpisah berekstensi <code>.css</code> lalu memanggilnya dari dokumen HTML disebut ...",
+    opts: ["Inline Style Sheet", "Internal Style Sheet", "Embedded Style Sheet", "External Style Sheet"],
+    ans: 3,
+    exp: "External Style Sheet menyimpan kode CSS di file <code>.css</code> terpisah lalu dipanggil dengan tag <code>&lt;link&gt;</code>."
+  },
+  {
+    id: 14,
+    topic: "🎨 CSS Styling",
+    q: "Pada sintaks CSS, tanda pagar (<code>#</code>) di depan nama selector digunakan untuk mendefinisikan selector ...",
+    opts: ["Tag HTML", "ID", "Class", "Pseudo-class"],
+    ans: 1,
+    exp: "Di CSS, tanda pagar <code>#</code> dipakai untuk selector <code>ID</code>, sedangkan tanda titik <code>.</code> untuk <code>Class</code>."
+  },
+  {
+    id: 15,
+    topic: "🎨 CSS Styling",
+    q: "Properti CSS yang digunakan untuk mengatur warna teks pada elemen HTML adalah ...",
+    opts: ["<code>color</code>", "<code>background-color</code>", "<code>font-size</code>", "<code>text-align</code>"],
+    ans: 0,
+    exp: "Properti <code>color</code> mengubah warna huruf/teks, sedangkan <code>background-color</code> mengubah warna latar belakang."
+  },
+  {
+    id: 16,
+    topic: "🎨 CSS Styling",
+    q: "Pseudo-class CSS yang memberikan gaya tampilan saat kursor mouse diarahkan ke atas sebuah link atau elemen adalah ...",
+    opts: ["<code>:link</code>", "<code>:visited</code>", "<code>:hover</code>", "<code>:first-child</code>"],
+    ans: 2,
+    exp: "<code>:hover</code> aktif tepat ketika kursor mouse melayang di atas tombol atau tautan."
+  },
+  {
+    id: 17,
+    topic: "🎨 CSS Box Model",
+    q: "Pada konsep CSS Box Model, area yang menentukan jarak bagian dalam antara konten dengan garis tepi (<code>border</code>) disebut ...",
+    opts: ["Margin", "Border", "Float", "Padding"],
+    ans: 3,
+    exp: "<code>Padding</code> adalah ruang bantalan di bagian dalam (antara isi konten dan garis tepi <code>border</code>)."
+  },
+  {
+    id: 18,
+    topic: "📱 Web Responsive",
+    q: "Metode desain web yang bertujuan agar tampilan halaman web dapat menyesuaikan diri dengan berbagai ukuran layar perangkat (komputer, tablet, maupun ponsel) disebut ...",
+    opts: ["Web Statis", "Design Web Responsive", "Web Server", "Inline Style"],
+    ans: 1,
+    exp: "Design Web Responsive membuat tampilan situs tetap rapi baik dibuka di HP, tablet, maupun komputer."
+  },
+  {
+    id: 19,
+    topic: "📱 Web Responsive",
+    q: "Aturan CSS yang digunakan untuk mengatur tampilan halaman web agar menyesuaikan ukuran layar tertentu (misalnya <code>max-width: 780px</code>) adalah ...",
+    opts: ["<code>@media</code> (Media Queries)", "<code>@import</code>", "<code>@font</code>", "<code>@table</code>"],
+    ans: 0,
+    exp: "<code>@media</code> (Media Queries) mengatur gaya CSS berbeda berdasarkan lebar layar perangkat."
+  },
+  {
+    id: 20,
+    topic: "📱 Web Responsive",
+    q: "Pada struktur layout halaman web responsive dalam modul, tiga bagian utama penyusun halaman web di dalam <code>container</code> adalah ...",
+    opts: [
+      "<code>head</code>, <code>title</code>, dan <code>script</code>",
+      "<code>table</code>, <code>tr</code>, dan <code>td</code>",
+      "<code>header</code>, <code>main</code>, dan <code>footer</code>",
+      "<code>margin</code>, <code>border</code>, dan <code>padding</code>"
+    ],
+    ans: 2,
+    exp: "Struktur utama layout web responsive terdiri dari 3 bagian: <code>header</code> (atas), <code>main</code> (isi tengah), dan <code>footer</code> (bawah)."
+  }
+];
+
+const PRAISES = [
+  "Keren Banget! 🌟",
+  "Hebat Sekali! 🎉",
+  "Jagoan Kode! 🚀",
+  "Tepat Sasaran! 🎯",
+  "Pintar Sekali! 💡"
+];
+
+const LETTERS = ["A", "B", "C", "D"];
+
+// =========================================================================
+// WEB AUDIO API SOUND EFFECTS (Tanpa file audio eksternal, 100% offline!)
+// =========================================================================
+let audioCtx = null;
+let soundEnabled = true;
+
+function getAudioCtx() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (AudioContext) audioCtx = new AudioContext();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function playTone(freq, duration, type = "sine", startOffset = 0, volume = 0.14) {
+  if (!soundEnabled) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+  gain.gain.setValueAtTime(volume, ctx.currentTime + startOffset);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(ctx.currentTime + startOffset);
+  osc.stop(ctx.currentTime + startOffset + duration);
+}
+
+function sfxClick() { playTone(520, 0.08, "triangle", 0, 0.10); }
+function sfxCorrect() {
+  playTone(523.25, 0.12, "triangle", 0, 0.16);
+  playTone(659.25, 0.12, "triangle", 0.09, 0.16);
+  playTone(783.99, 0.22, "triangle", 0.18, 0.18);
+}
+function sfxWrong() {
+  playTone(280, 0.16, "sawtooth", 0, 0.09);
+  playTone(210, 0.24, "sawtooth", 0.13, 0.09);
+}
+function sfxHint() {
+  playTone(660, 0.10, "sine", 0, 0.12);
+  playTone(880, 0.16, "sine", 0.08, 0.12);
+}
+function sfxFanfare() {
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach((n, i) => playTone(n, i === 3 ? 0.45 : 0.14, "triangle", i * 0.11, 0.17));
+}
+
+// =========================================================================
+// CONFETTI CELEBRATION ENGINE
+// =========================================================================
+const canvas = document.getElementById("confettiCanvas");
+const cctx = canvas.getContext("2d");
+let particles = [];
+let confettiAnim = null;
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function launchConfetti(count = 60) {
+  const colors = ["#38bdf8", "#fbbf24", "#34d399", "#f472b6", "#a78bfa", "#fb7185"];
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: -10 - Math.random() * 120,
+      w: 8 + Math.random() * 6,
+      h: 5 + Math.random() * 5,
+      vx: (Math.random() - 0.5) * 4,
+      vy: 2.5 + Math.random() * 4.5,
+      rot: Math.random() * 360,
+      vrot: (Math.random() - 0.5) * 10,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 130 + Math.random() * 60
+    });
+  }
+  if (!confettiAnim) animateConfetti();
+}
+
+function animateConfetti() {
+  cctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles = particles.filter(p => p.life > 0 && p.y < canvas.height + 30);
+  for (const p of particles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.rot += p.vrot;
+    p.life--;
+    cctx.save();
+    cctx.translate(p.x, p.y);
+    cctx.rotate((p.rot * Math.PI) / 180);
+    cctx.fillStyle = p.color;
+    cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    cctx.restore();
+  }
+  if (particles.length > 0) {
+    confettiAnim = requestAnimationFrame(animateConfetti);
+  } else {
+    confettiAnim = null;
+    cctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+// =========================================================================
+// GAME STATE & LOGIC
+// =========================================================================
+const state = {
+  playerName: "Jagoan Kode",
+  avatar: "🤖",
+  modeCount: 20,
+  shuffle: false,
+  questions: [],
+  currentIndex: 0,
+  correctCount: 0,
+  streak: 0,
+  bestStreak: 0,
+  hintsLeft: 3,
+  hintUsedThisQ: false,
+  answered: false,
+  startTime: 0,
+  answersLog: []
+};
+
+// DOM Elements
+const startScreen = document.getElementById("startScreen");
+const quizScreen = document.getElementById("quizScreen");
+const resultScreen = document.getElementById("resultScreen");
+const homeBtn = document.getElementById("homeBtn");
+const soundToggle = document.getElementById("soundToggle");
+
+// Avatar Picker
+document.querySelectorAll(".avatar-opt").forEach(btn => {
+  btn.addEventListener("click", () => {
+    sfxClick();
+    document.querySelectorAll(".avatar-opt").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    state.avatar = btn.dataset.avatar;
+    document.getElementById("mascotGreeting").textContent =
+      `Yeay! Kamu memilih ${btn.dataset.name} ${state.avatar}! Siap raih nilai 100? 🌟`;
+  });
+});
+
+// Mode Picker
+document.querySelectorAll(".mode-opt").forEach(btn => {
+  btn.addEventListener("click", () => {
+    sfxClick();
+    document.querySelectorAll(".mode-opt").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    state.modeCount = parseInt(btn.dataset.count, 10);
+  });
+});
+
+// Sound Toggle
+soundToggle.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundToggle.textContent = soundEnabled ? "🔊 Suara: ON" : "🔇 Suara: OFF";
+  if (soundEnabled) sfxClick();
+});
+
+// Home button
+homeBtn.addEventListener("click", () => {
+  sfxClick();
+  showScreen("start");
+  renderHighScores();
+});
+
+function showScreen(name) {
+  startScreen.classList.toggle("hidden", name !== "start");
+  quizScreen.classList.toggle("hidden", name !== "quiz");
+  resultScreen.classList.toggle("hidden", name !== "result");
+  homeBtn.classList.toggle("hidden", name === "start");
+}
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// Start Game
+document.getElementById("startBtn").addEventListener("click", startGame);
+document.getElementById("playAgainBtn").addEventListener("click", startGame);
+
+function startGame() {
+  sfxClick();
+  const rawName = document.getElementById("playerName").value.trim();
+  state.playerName = rawName || "Jagoan Kode";
+  state.shuffle = document.getElementById("shuffleToggle").checked;
+
+  let pool = [...QUESTION_BANK];
+  if (state.shuffle || state.modeCount < pool.length) {
+    pool = shuffleArray(pool);
+  }
+  state.questions = pool.slice(0, state.modeCount);
+  state.currentIndex = 0;
+  state.correctCount = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.hintsLeft = 3;
+  state.answersLog = [];
+  state.startTime = Date.now();
+
+  document.getElementById("hudPlayer").textContent = `${state.avatar} ${state.playerName}`;
+  document.getElementById("trackRunner").textContent = state.avatar;
+  document.getElementById("reviewSection").classList.add("hidden");
+
+  showScreen("quiz");
+  renderQuestion();
+}
+
+function calcCurrentScore() {
+  return Math.round((state.correctCount / state.questions.length) * 100);
+}
+
+function renderQuestion() {
+  const qObj = state.questions[state.currentIndex];
+  state.answered = false;
+  state.hintUsedThisQ = false;
+
+  const total = state.questions.length;
+  const num = state.currentIndex + 1;
+  document.getElementById("hudProgress").textContent = `${num} / ${total}`;
+  document.getElementById("hudScore").textContent = calcCurrentScore();
+  document.getElementById("hudStreak").textContent = `🔥 ${state.streak}`;
+
+  // Track progress
+  const pct = Math.round((state.currentIndex / total) * 100);
+  document.getElementById("trackFill").style.width = `${pct}%`;
+  document.getElementById("trackRunner").style.left = `${pct}%`;
+  document.getElementById("trackPercent").textContent = `${pct}% Selesai`;
+
+  document.getElementById("topicBadge").textContent = qObj.topic;
+  document.getElementById("questionText").innerHTML = `<span style="color:#0284c7;">Soal ${num}.</span> ${qObj.q}`;
+
+  // Hint button state
+  const hintBtn = document.getElementById("hintBtn");
+  document.getElementById("hintLeft").textContent = state.hintsLeft;
+  hintBtn.disabled = state.hintsLeft <= 0;
+
+  // Render 4 options
+  const grid = document.getElementById("optionsGrid");
+  grid.innerHTML = "";
+  qObj.opts.forEach((optHtml, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `opt-btn c${idx}`;
+    btn.dataset.idx = idx;
+    btn.innerHTML = `
+      <span class="opt-letter">${LETTERS[idx]}</span>
+      <span class="opt-text">${optHtml}</span>
+    `;
+    btn.addEventListener("click", () => handleAnswer(idx));
+    grid.appendChild(btn);
+  });
+
+  // Hide feedback
+  document.getElementById("feedbackBox").classList.add("hidden");
+  document.getElementById("nextBtn").textContent =
+    num === total ? "🏆 Lihat Nilai Akhir!" : "Soal Berikutnya ➜";
+}
+
+// 50:50 Hint Button
+document.getElementById("hintBtn").addEventListener("click", () => {
+  if (state.answered || state.hintUsedThisQ || state.hintsLeft <= 0) return;
+  sfxHint();
+  state.hintsLeft--;
+  state.hintUsedThisQ = true;
+  document.getElementById("hintLeft").textContent = state.hintsLeft;
+  document.getElementById("hintBtn").disabled = true;
+
+  const qObj = state.questions[state.currentIndex];
+  const wrongIndices = [0, 1, 2, 3].filter(i => i !== qObj.ans);
+  const toEliminate = shuffleArray(wrongIndices).slice(0, 2);
+
+  document.querySelectorAll(".opt-btn").forEach(btn => {
+    const idx = parseInt(btn.dataset.idx, 10);
+    if (toEliminate.includes(idx)) {
+      btn.classList.add("eliminated");
+      btn.disabled = true;
+    }
+  });
+});
+
+function handleAnswer(selectedIdx) {
+  if (state.answered) return;
+  state.answered = true;
+
+  const qObj = state.questions[state.currentIndex];
+  const isCorrect = selectedIdx === qObj.ans;
+
+  document.getElementById("hintBtn").disabled = true;
+  document.querySelectorAll(".opt-btn").forEach(btn => {
+    const idx = parseInt(btn.dataset.idx, 10);
+    btn.disabled = true;
+    if (idx === qObj.ans) {
+      btn.classList.add("correct");
+    } else if (idx === selectedIdx && !isCorrect) {
+      btn.classList.add("wrong");
+    }
+  });
+
+  if (isCorrect) {
+    state.correctCount++;
+    state.streak++;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    sfxCorrect();
+    launchConfetti(state.streak >= 3 ? 45 : 22);
+  } else {
+    state.streak = 0;
+    sfxWrong();
+  }
+
+  state.answersLog.push({
+    q: qObj.q,
+    selectedText: qObj.opts[selectedIdx],
+    selectedLetter: LETTERS[selectedIdx],
+    correctText: qObj.opts[qObj.ans],
+    correctLetter: LETTERS[qObj.ans],
+    isCorrect,
+    exp: qObj.exp
+  });
+
+  document.getElementById("hudScore").textContent = calcCurrentScore();
+  document.getElementById("hudStreak").textContent = `🔥 ${state.streak}`;
+
+  // Advance progress visually upon answering
+  const donePct = Math.round(((state.currentIndex + 1) / state.questions.length) * 100);
+  document.getElementById("trackFill").style.width = `${donePct}%`;
+  document.getElementById("trackRunner").style.left = `${donePct}%`;
+  document.getElementById("trackPercent").textContent = `${donePct}% Selesai`;
+
+  const fbBox = document.getElementById("feedbackBox");
+  fbBox.className = `feedback-box ${isCorrect ? "ok" : "err"}`;
+  document.getElementById("fbEmoji").textContent = isCorrect ? (state.streak >= 3 ? "🔥" : "🎉") : "💪";
+  document.getElementById("fbTitle").textContent = isCorrect
+    ? `${PRAISES[Math.floor(Math.random() * PRAISES.length)]}${state.streak >= 3 ? ` (Combo x${state.streak}!)` : ""}`
+    : `Ups, belum tepat! Jawaban yang benar adalah ${LETTERS[qObj.ans]}.`;
+  document.getElementById("fbExp").innerHTML = qObj.exp;
+}
+
+// Next Question
+document.getElementById("nextBtn").addEventListener("click", goNext);
+
+function goNext() {
+  if (!state.answered) return;
+  sfxClick();
+  if (state.currentIndex + 1 < state.questions.length) {
+    state.currentIndex++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+// Keyboard shortcuts (A/B/C/D or 1-4, Enter for next)
+document.addEventListener("keydown", (e) => {
+  if (quizScreen.classList.contains("hidden")) return;
+  const k = e.key.toLowerCase();
+  if (!state.answered) {
+    const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+    if (k in map) {
+      const btn = document.querySelector(`.opt-btn[data-idx="${map[k]}"]`);
+      if (btn && !btn.disabled) handleAnswer(map[k]);
+    }
+  } else if (k === "enter" || k === " ") {
+    e.preventDefault();
+    goNext();
+  }
+});
+
+// =========================================================================
+// RESULTS & HIGH SCORE
+// =========================================================================
+function formatDuration(ms) {
+  const totalSec = Math.max(1, Math.floor(ms / 1000));
+  const m = String(Math.floor(totalSec / 60)).padStart(2, "0");
+  const s = String(totalSec % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function showResults() {
+  const finalScore = calcCurrentScore();
+  const wrongCount = state.questions.length - state.correctCount;
+  const elapsed = formatDuration(Date.now() - state.startTime);
+
+  let stars = "⭐";
+  let rank = "💪 Semangat Belajar Terus!";
+  let msg = `Bagus sudah mencoba, ${state.playerName}! Yuk lihat pembahasannya dan main lagi supaya nilaimu makin tinggi!`;
+
+  if (finalScore >= 90) {
+    stars = "⭐⭐⭐";
+    rank = "🏆 Master Kode Super!";
+    msg = `Luar biasa, ${state.playerName}! Kamu menguasai materi Pemrograman Hypertext dengan sangat mantap!`;
+  } else if (finalScore >= 75) {
+    stars = "⭐⭐⭐";
+    rank = "🌟 Penjelajah Web Hebat!";
+    msg = `Hebat sekali, ${state.playerName}! Sedikit lagi menuju nilai sempurna 100!`;
+  } else if (finalScore >= 60) {
+    stars = "⭐⭐";
+    rank = "🚀 Calon Programmer Keren!";
+    msg = `Kerja bagus, ${state.playerName}! Cek pembahasan soal di bawah lalu coba pecahkan rekormu!`;
+  }
+
+  document.getElementById("resultStars").textContent = stars;
+  document.getElementById("finalScore").textContent = finalScore;
+  document.getElementById("resultRank").textContent = rank;
+  document.getElementById("resultMsg").textContent = msg;
+  document.getElementById("statCorrect").textContent = state.correctCount;
+  document.getElementById("statWrong").textContent = wrongCount;
+  document.getElementById("statBestStreak").textContent = state.bestStreak;
+  document.getElementById("statTime").textContent = elapsed;
+
+  saveHighScore({
+    name: state.playerName,
+    avatar: state.avatar,
+    score: finalScore,
+    mode: `${state.questions.length} Soal`,
+    date: new Date().toLocaleDateString("id-ID")
+  });
+
+  renderReviewList();
+  showScreen("result");
+  sfxFanfare();
+  if (finalScore >= 60) launchConfetti(110);
+}
+
+function renderReviewList() {
+  const list = document.getElementById("reviewList");
+  list.innerHTML = "";
+  state.answersLog.forEach((item, idx) => {
+    const div = document.createElement("div");
+    div.className = `review-item ${item.isCorrect ? "r-ok" : "r-err"}`;
+    div.innerHTML = `
+      <div class="review-q">${idx + 1}. ${item.q}</div>
+      <div class="review-a">
+        ${item.isCorrect
+          ? `✅ Jawabanmu: <strong>${item.selectedLetter}. ${item.selectedText}</strong> (Benar!)`
+          : `❌ Jawabanmu: <strong>${item.selectedLetter}. ${item.selectedText}</strong> &nbsp;|&nbsp; ✅ Benar: <strong>${item.correctLetter}. ${item.correctText}</strong>`}
+      </div>
+      <div style="margin-top:4px; color:#475569; font-size:12.5px;">💡 ${item.exp}</div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+document.getElementById("toggleReviewBtn").addEventListener("click", () => {
+  sfxClick();
+  const sec = document.getElementById("reviewSection");
+  sec.classList.toggle("hidden");
+  document.getElementById("toggleReviewBtn").textContent =
+    sec.classList.contains("hidden") ? "📖 Lihat Pembahasan Soal" : "🙈 Sembunyikan Pembahasan";
+});
+
+document.getElementById("printBtn").addEventListener("click", () => {
+  document.getElementById("reviewSection").classList.remove("hidden");
+  window.print();
+});
+
+// Local High Scores
+const HS_KEY = "petualangan_kode_ceria_hs_v1";
+function saveHighScore(entry) {
+  try {
+    const arr = JSON.parse(localStorage.getItem(HS_KEY) || "[]");
+    arr.push(entry);
+    arr.sort((a, b) => b.score - a.score);
+    localStorage.setItem(HS_KEY, JSON.stringify(arr.slice(0, 5)));
+  } catch (_) {}
+}
+
+function renderHighScores() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(HS_KEY) || "[]");
+    const box = document.getElementById("highscoreBox");
+    const list = document.getElementById("highscoreList");
+    if (!arr.length) {
+      box.classList.add("hidden");
+      return;
+    }
+    box.classList.remove("hidden");
+    list.innerHTML = arr.map((e, i) =>
+      `<li>#${i + 1} ${e.avatar} <strong>${e.name}</strong> — Nilai <strong>${e.score}</strong> (${e.mode})</li>`
+    ).join("");
+  } catch (_) {}
+}
+
+renderHighScores();
+</script>
+</body>
+</html>
